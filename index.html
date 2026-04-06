@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>민말이집 신경과 말이집 신경 비교 시뮬레이션</title>
+  <style>
+    :root {
+      --sky: #dff4ff;
+      --sky-deep: #cbeeff;
+      --mustard: #d4a64a;
+      --mustard-deep: #b8872e;
+      --myelin: #b9e87d;
+      --myelin-deep: #8fcb55;
+      --ink: #2d3b44;
+      --panel: rgba(255,255,255,0.64);
+      --panel-line: rgba(255,255,255,0.72);
+      --button: #6fb6d9;
+      --button-dark: #4f93b5;
+      --accent: #ffb36b;
+      --energy: #ffd95c;
+      --energy-strong: #ffb347;
+      --precharge: #fff0a6;
+      --rest: #e9eef3;
+      --recovery: #d8cef7;
+      --leak: #72ccff;
+      --wire: #90725f;
+      --wire-soft: #b89b8e;
+      --shadow: 0 14px 32px rgba(63, 119, 145, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background: linear-gradient(180deg, #eefbff 0%, var(--sky) 48%, var(--sky-deep) 100%);
+      color: var(--ink);
+      overflow: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(255,255,255,.65) 0 6%, transparent 7%),
+        radial-gradient(circle at 82% 12%, rgba(255,255,255,.55) 0 4.5%, transparent 5.5%),
+        radial-gradient(circle at 75% 72%, rgba(255,255,255,.35) 0 6%, transparent 7%),
+        radial-gradient(circle at 28% 78%, rgba(255,255,255,.22) 0 5%, transparent 6%);
+      pointer-events: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      padding: 18px;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+
+    .screen.active { display: block; }
+
+    .center-wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      text-align: center;
+      gap: 18px;
+      padding: 34px;
+    }
+
+    .glass {
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--panel-line);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    h1, h2, h3, p { margin: 0; }
+
+    .title-card {
+      max-width: 980px;
+      padding: 40px 44px;
+    }
+
+    .title-card h1 {
+      font-size: clamp(30px, 4vw, 52px);
+      line-height: 1.22;
+      margin-bottom: 12px;
+    }
+
+    .title-card p {
+      font-size: clamp(15px, 1.45vw, 20px);
+      line-height: 1.76;
+      opacity: .94;
+    }
+
+    .menu-grid {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 1040px;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 14px 24px;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      background: linear-gradient(180deg, var(--button), var(--button-dark));
+      color: white;
+      box-shadow: 0 10px 24px rgba(77, 147, 181, 0.28);
+      transition: transform .16s ease, box-shadow .16s ease, opacity .16s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px rgba(77, 147, 181, 0.34);
+    }
+
+    button:active { transform: translateY(1px); }
+
+    .big-btn {
+      padding: 18px 30px;
+      font-size: 21px;
+      min-width: 240px;
+    }
+
+    .menu-btn {
+      min-width: 270px;
+      min-height: 92px;
+      border-radius: 28px;
+      font-size: 20px;
+      line-height: 1.4;
+      padding: 22px 26px;
+    }
+
+    .back-btn {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 30;
+      padding: 12px 18px;
+      background: linear-gradient(180deg, #8cc6e1, #629bb7);
+    }
+
+    .toggle-btn {
+      position: absolute;
+      right: 18px;
+      bottom: 18px;
+      z-index: 30;
+      background: linear-gradient(180deg, #ffc17a, #ee9d58);
+      box-shadow: 0 10px 24px rgba(240, 154, 87, 0.28);
+    }
+
+    .page-wrap {
+      width: 100%;
+      height: 100%;
+      padding-top: 54px;
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      gap: 12px;
+    }
+
+    .page-header {
+      text-align: center;
+      padding: 0 110px;
+    }
+
+    .page-header h2 {
+      font-size: clamp(22px, 2.4vw, 34px);
+      margin-bottom: 6px;
+    }
+
+    .page-header p {
+      font-size: 15px;
+      line-height: 1.65;
+      opacity: .92;
+    }
+
+    .control-wrap {
+      display: flex;
+      justify-content: center;
+      padding: 0 60px;
+    }
+
+    .control-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px 16px;
+      padding: 12px 18px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.72);
+      border: 1px solid rgba(255,255,255,0.75);
+      box-shadow: 0 10px 22px rgba(63, 119, 145, 0.12);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .control-box button {
+      padding: 10px 16px;
+      font-size: 14px;
+      box-shadow: 0 8px 18px rgba(77,147,181,.22);
+    }
+
+    .range-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .range-group input[type="range"] {
+      width: 160px;
+      accent-color: #5ca6ca;
+    }
+
+    .split-layout {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .panel {
+      position: relative;
+      overflow: hidden;
+      border-radius: 26px;
+      background: rgba(255,255,255,0.52);
+      border: 1px solid rgba(255,255,255,0.72);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-label {
+      position: absolute;
+      top: 12px;
+      left: 16px;
+      z-index: 5;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.84);
+      font-weight: 700;
+      font-size: 14px;
+      box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 26px;
+    }
+
+    .legend {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      z-index: 5;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      max-width: 54%;
+    }
+
+    .legend span {
+      background: rgba(255,255,255,0.82);
+      padding: 7px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+    }
+
+    .footer-note {
+      position: absolute;
+      left: 16px;
+      bottom: 12px;
+      z-index: 5;
+      background: rgba(255,255,255,0.8);
+      padding: 8px 12px;
+      border-radius: 14px;
+      font-size: 12px;
+      line-height: 1.5;
+      max-width: 66%;
+    }
+
+    .misconception-note {
+      font-size: 12px;
+      opacity: .82;
+      line-height: 1.5;
+      max-width: 920px;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 980px) {
+      .page-header { padding: 0 58px; }
+      .control-wrap { padding: 0 24px; }
+      .legend { max-width: 64%; }
+      .footer-note { max-width: 78%; }
+      .menu-btn { min-width: 220px; }
+    }
+
+    @media (max-width: 700px) {
+      .page-wrap { padding-top: 50px; }
+      .page-header p { display: none; }
+      .control-box { gap: 8px 12px; padding: 10px 12px; }
+      .legend { position: static; padding: 8px; max-width: 100%; }
+      .footer-note { max-width: calc(100% - 32px); font-size: 11px; }
+      .toggle-btn { right: 12px; bottom: 12px; font-size: 14px; padding: 12px 16px; }
+      .range-group input[type="range"] { width: 120px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <section id="screen-home" class="screen active">
+      <div class="center-wrap">
+        <div class="title-card glass">
+          <h1>민말이집 신경과 말이집 신경 비교하기</h1>
+          <p>
+            민말이집 신경은 많은 인접 막 구간이 차례로 탈분극해야 하므로 연속전도가 느리고,<br>
+            말이집 신경은 절연된 구간 사이의 랑비에 결절에서만 활동전위가 다시 생성되어 도약전도가 빠릅니다.
+          </p>
+          <p class="misconception-note">
+            안내: 이 시뮬레이션의 빛과 색은 실제 이온의 이동 속도를 뜻하지 않고, 전위 변화가 퍼지는 과정을 보기 쉽게 나타낸 표시입니다.
+          </p>
+        </div>
+        <button id="startBtn" class="big-btn">시작하기</button>
+      </div>
+    </section>
+
+    <section id="screen-menu" class="screen">
+      <button class="back-btn" data-back>← 뒤로 가기</button>
+      <div class="center-wrap">
+        <div class="title-card glass">
+          <h2 style="font-size:clamp(28px,3vw,42px); margin-bottom:10px;">학습 목차</h2>
+          <p>원하는 항목을 선택하면 실제 신경 전도와 오개념을 줄인 비유 시뮬레이션을 함께 볼 수 있습니다.</p>
+          <p class="misconception-note">비유 화면의 전구/패드는 속도를 늦추는 저항이 아니라, 전위가 다시 크게 생성되는 지점을 나타내는 표시입니다.</p>
+        </div>
+        <div class="menu-grid">
+          <button class="menu-btn" data-target="screen-unmyelinated">1. 민말이집 비유하기</button>
+          <button class="menu-btn" data-target="screen-myelinated">2. 말이집 비유하기</button>
+          <button class="menu-btn" data-target="screen-compare">3. 민말이집과 말이집 비교하기</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-unmyelinated" class="screen">
+      <button class="back-btn" data-back>← 뒤로 가기</button>
+      <div class="page-wrap">
+        <div class="page-header">
+          <h2>민말이집 비유하기</h2>
+          <p>실제 신경에서는 많은 인접 막 구간이 차례로 탈분극합니다. 비유 화면에서는 촘촘한 충전 패드가 연속적으로 임계치에 도달하는 모습으로 표현했습니다.</p>
+        </div>
+        <div class="control-wrap">
+          <div class="control-box">
+            <button class="play-toggle">일시정지</button>
+            <div class="range-group">
+              <span>재생 속도</span>
+              <input class="speed-slider" type="range" min="0.5" max="2" step="0.1" value="1" />
+              <span class="speed-value">1.0x</span>
+            </div>
+          </div>
+        </div>
+        <div class="split-layout">
+          <div class="panel">
+            <div class="panel-label">윗부분: 민말이집 실제 신경의 전도</div>
+            <div class="legend"><span>뉴런: 머스타드색</span><span>연속전도</span><span>국소 부위 순차 탈분극</span></div>
+            <div class="footer-note">민말이집은 많은 인접 막 구간이 차례로 활동전위를 만들어야 하므로 전달이 느립니다.</div>
+            <canvas id="canvas-unmy-real"></canvas>
+          </div>
+          <div class="panel">
+            <div class="panel-label">아랫부분: 비유 시뮬레이션</div>
+            <div class="legend"><span>촘촘한 충전 패드</span><span>연속 점화</span><span>누출 효과 표시</span></div>
+            <div class="footer-note">비유: 절연이 거의 없는 긴 경로에서는 많은 패드가 차례로 충전·점화되어야 하며, 일부 에너지는 옆으로 빠져나갑니다.</div>
+            <canvas id="canvas-unmy-analogy"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-myelinated" class="screen">
+      <button class="back-btn" data-back>← 뒤로 가기</button>
+      <div class="page-wrap">
+        <div class="page-header">
+          <h2>말이집 비유하기</h2>
+          <p>실제 신경에서는 결절에서만 활동전위가 다시 생성됩니다. 비유 화면에서는 절연 커버 사이의 체크포인트 패드와 전구 마커가 결절 재생을 나타냅니다.</p>
+        </div>
+        <div class="control-wrap">
+          <div class="control-box">
+            <button class="play-toggle">일시정지</button>
+            <div class="range-group">
+              <span>재생 속도</span>
+              <input class="speed-slider" type="range" min="0.5" max="2" step="0.1" value="1" />
+              <span class="speed-value">1.0x</span>
+            </div>
+          </div>
+        </div>
+        <div class="split-layout">
+          <div class="panel">
+            <div class="panel-label">윗부분: 말이집 실제 신경의 전도</div>
+            <div class="legend"><span>말이집: 연두색</span><span>결절 재생</span><span>도약전도</span></div>
+            <div class="footer-note">말이집 구간에서는 전위 변화가 빠르게 퍼지고, 다음 랑비에 결절에서만 활동전위가 다시 크게 생성됩니다.</div>
+            <canvas id="canvas-my-real"></canvas>
+          </div>
+          <div class="panel">
+            <div class="panel-label">아랫부분: 비유 시뮬레이션</div>
+            <div class="legend"><span>절연 커버</span><span>체크포인트 패드</span><span>전구는 재생 마커</span></div>
+            <div class="footer-note">비유: 전구와 패드는 속도를 늦추는 부품이 아니라, 결절에서만 다시 크게 켜지는 재생 지점을 나타냅니다.</div>
+            <canvas id="canvas-my-analogy"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-compare" class="screen">
+      <button class="back-btn" data-back>← 뒤로 가기</button>
+      <button id="compareToggle" class="toggle-btn">실제 신경 보기</button>
+      <div class="page-wrap">
+        <div class="page-header">
+          <h2>민말이집과 말이집 비교하기</h2>
+          <p id="compareDesc">윗부분은 민말이집 비유, 아랫부분은 말이집 비유입니다. 우측 하단 버튼을 누르면 같은 구성을 실제 신경 모습으로 즉시 바꿔 볼 수 있습니다.</p>
+        </div>
+        <div class="control-wrap">
+          <div class="control-box">
+            <button class="play-toggle">일시정지</button>
+            <div class="range-group">
+              <span>재생 속도</span>
+              <input class="speed-slider" type="range" min="0.5" max="2" step="0.1" value="1" />
+              <span class="speed-value">1.0x</span>
+            </div>
+          </div>
+        </div>
+        <div class="split-layout">
+          <div class="panel">
+            <div class="panel-label" id="compareTopLabel">윗부분: 민말이집 비유 시뮬레이션</div>
+            <div class="legend"><span>많은 재생 구간</span><span>연속 탈분극</span><span>상대적으로 느림</span></div>
+            <div class="footer-note" id="compareTopNote">민말이집 비유: 촘촘한 패드가 차례로 충전·점화되므로 끝까지 가는 데 더 많은 단계가 필요합니다.</div>
+            <canvas id="canvas-compare-top"></canvas>
+          </div>
+          <div class="panel">
+            <div class="panel-label" id="compareBottomLabel">아랫부분: 말이집 비유 시뮬레이션</div>
+            <div class="legend"><span>결절만 재생</span><span>절연 구간 통과</span><span>상대적으로 빠름</span></div>
+            <div class="footer-note" id="compareBottomNote">말이집 비유: 적은 수의 체크포인트만 재생되므로 더 빠르게 다음 지점으로 전달됩니다.</div>
+            <canvas id="canvas-compare-bottom"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const screens = Array.from(document.querySelectorAll('.screen'));
+    const historyStack = ['screen-home'];
+    let compareMode = 'analogy';
+
+    let isPlaying = true;
+    let speedMultiplier = 1;
+    let simTime = 0;
+    let lastFrame = null;
+
+    function showScreen(id, push = true) {
+      screens.forEach(s => s.classList.toggle('active', s.id === id));
+      if (push) {
+        const last = historyStack[historyStack.length - 1];
+        if (last !== id) historyStack.push(id);
+      }
+      handleResizeAll();
+    }
+
+    function goBack() {
+      if (historyStack.length > 1) historyStack.pop();
+      const prev = historyStack[historyStack.length - 1] || 'screen-home';
+      screens.forEach(s => s.classList.toggle('active', s.id === prev));
+      handleResizeAll();
+    }
+
+    document.getElementById('startBtn').addEventListener('click', () => showScreen('screen-menu'));
+    document.querySelectorAll('[data-target]').forEach(btn => btn.addEventListener('click', () => showScreen(btn.dataset.target)));
+    document.querySelectorAll('[data-back]').forEach(btn => btn.addEventListener('click', goBack));
+
+    // ---------- Global controls ----------
+    const playButtons = Array.from(document.querySelectorAll('.play-toggle'));
+    const speedSliders = Array.from(document.querySelectorAll('.speed-slider'));
+    const speedValues = Array.from(document.querySelectorAll('.speed-value'));
+
+    function syncControls() {
+      playButtons.forEach(btn => btn.textContent = isPlaying ? '일시정지' : '재생');
+      speedSliders.forEach(slider => slider.value = String(speedMultiplier));
+      speedValues.forEach(el => el.textContent = `${speedMultiplier.toFixed(1)}x`);
+    }
+
+    playButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        isPlaying = !isPlaying;
+        syncControls();
+      });
+    });
+
+    speedSliders.forEach(slider => {
+      slider.addEventListener('input', () => {
+        speedMultiplier = parseFloat(slider.value);
+        syncControls();
+      });
+    });
+
+    syncControls();
+
+    // ---------- Canvas helpers ----------
+    function fitCanvas(canvas) {
+      const dpr = Math.max(window.devicePixelRatio || 1, 1);
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w: rect.width, h: rect.height };
+    }
+
+    function roundedRect(ctx, x, y, w, h, r, fill, stroke, lineWidth = 1) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.lineWidth = lineWidth; ctx.strokeStyle = stroke; ctx.stroke(); }
+    }
+
+    function glowDot(ctx, x, y, r, color, alpha = 1) {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, color.replace('ALPHA', Math.min(alpha, 1)));
+      g.addColorStop(1, color.replace('ALPHA', 0));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, width = 2, head = 7, alpha = 1) {
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - head * Math.cos(ang - Math.PI / 6), y2 - head * Math.sin(ang - Math.PI / 6));
+      ctx.lineTo(x2 - head * Math.cos(ang + Math.PI / 6), y2 - head * Math.sin(ang + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawLeakBurst(ctx, x, y, amount = 1, spread = 22) {
+      const count = Math.round(4 + amount * 4);
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + amount * 0.6;
+        const len = spread * (0.55 + ((i % 3) / 4)) * amount;
+        ctx.strokeStyle = `rgba(114,204,255,${0.15 + amount * 0.35})`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(ang) * 10, y + Math.sin(ang) * 10);
+        ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+        ctx.stroke();
+      }
+    }
+
+    function drawPanelBackground(ctx, w, h) {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, 'rgba(255,255,255,0.28)');
+      g.addColorStop(1, 'rgba(219,242,255,0.14)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.arc(w * (0.12 + i * 0.22), h * (0.15 + (i % 2) * 0.06), 18 + i * 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawNeuronBase(ctx, w, h, myelinated = false) {
+      drawPanelBackground(ctx, w, h);
+      const cy = h * 0.6;
+      const somaX = w * 0.1;
+      const somaR = Math.min(w, h) * 0.075;
+
+      ctx.strokeStyle = 'rgba(190,145,55,0.88)';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.moveTo(somaX - somaR * 0.2, cy - i * 7);
+        ctx.lineTo(somaX - 42 - Math.abs(i) * 6, cy - 30 - i * 18);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--mustard');
+      ctx.beginPath();
+      ctx.arc(somaX, cy, somaR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(109,78,21,.5)';
+      ctx.beginPath();
+      ctx.arc(somaX + 7, cy - 5, somaR * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+
+      const axonStart = somaX + somaR;
+      const axonEnd = w * 0.89;
+      const axonY = cy;
+      roundedRect(ctx, axonStart, axonY - 9, axonEnd - axonStart, 18, 9, '#c5964a');
+      roundedRect(ctx, axonStart, axonY - 4, axonEnd - axonStart, 8, 5, '#dfb36a');
+
+      if (myelinated) {
+        const segCount = 5;
+        const gap = 16;
+        const totalLen = axonEnd - axonStart;
+        const segW = (totalLen - gap * (segCount - 1)) / segCount;
+        for (let i = 0; i < segCount; i++) {
+          const x = axonStart + i * (segW + gap);
+          roundedRect(ctx, x, axonY - 22, segW, 44, 18, '#b9e87d', 'rgba(111,156,59,.28)', 1.2);
+          roundedRect(ctx, x + 8, axonY - 8, segW - 16, 16, 8, '#daf5b2');
+        }
+      }
+
+      ctx.strokeStyle = '#c5964a';
+      ctx.lineWidth = 4.5;
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.moveTo(axonEnd, axonY);
+        ctx.lineTo(axonEnd + 30, axonY + i * 16);
+        ctx.stroke();
+      }
+
+      return { somaX, somaR, axonStart, axonEnd, axonY };
+    }
+
+    function segmentState(front, index) {
+      const d = front - index;
+      return {
+        precharge: clamp(1 - Math.abs(d + 0.45) * 1.6, 0, 1),
+        firing: clamp(1 - Math.abs(d - 0.05) * 2.2, 0, 1),
+        recovery: clamp(1 - Math.abs(d - 0.95) * 1.4, 0, 1),
+      };
+    }
+
+    function drawRealUnmyelinated(ctx, w, h, t) {
+      ctx.clearRect(0, 0, w, h);
+      const base = drawNeuronBase(ctx, w, h, false);
+      const segCount = 24;
+      const cycle = 8.4;
+      const front = ((t % cycle) / cycle) * (segCount - 1);
+      const spacing = (base.axonEnd - base.axonStart) / (segCount - 1);
+
+      ctx.fillStyle = 'rgba(45,59,68,0.82)';
+      ctx.font = 'bold 14px Pretendard, sans-serif';
+      ctx.fillText('연속전도: 많은 인접 막 구간이 차례로 탈분극', w * 0.16, h * 0.19);
+
+      for (let i = 0; i < segCount; i++) {
+        const x = base.axonStart + spacing * i;
+        const st = segmentState(front, i);
+        let fill = '#edf2f7';
+        if (st.recovery > 0.05) fill = `rgba(216,206,247,${0.45 + st.recovery * 0.5})`;
+        if (st.precharge > 0.08) fill = `rgba(255,240,166,${0.28 + st.precharge * 0.6})`;
+        if (st.firing > 0.08) fill = `rgba(255,179,71,${0.4 + st.firing * 0.6})`;
+
+        roundedRect(ctx, x - 10, base.axonY - 14, 20, 28, 8, fill, 'rgba(136,120,103,0.22)', 1);
+
+        if (st.precharge > 0.05) {
+          glowDot(ctx, x, base.axonY, 13 + st.precharge * 14, 'rgba(255,217,92,ALPHA)', st.precharge * 0.85);
+        }
+        if (st.firing > 0.05) {
+          glowDot(ctx, x, base.axonY, 18 + st.firing * 20, 'rgba(255,179,71,ALPHA)', st.firing * 0.95);
+          drawLeakBurst(ctx, x, base.axonY, 0.55 + st.firing * 0.5, 24);
+        }
+      }
+
+      const activeIndex = Math.floor(front);
+      for (let i = activeIndex; i < Math.min(segCount - 1, activeIndex + 3); i++) {
+        const x1 = base.axonStart + spacing * i + 4;
+        const x2 = base.axonStart + spacing * (i + 1) - 4;
+        const alpha = clamp(1 - (i - activeIndex) * 0.28, 0.2, 1);
+        drawArrow(ctx, x1, base.axonY - 22, x2, base.axonY - 22, 'rgba(255,179,107,0.95)', 2.3, 6, alpha);
+      }
+
+      ctx.fillStyle = 'rgba(45,59,68,0.76)';
+      ctx.font = '12px Pretendard, sans-serif';
+      ctx.fillText('다음 구간 충전', base.axonStart + spacing * clamp(activeIndex + 1, 0, segCount - 2), base.axonY - 36);
+    }
+
+    function drawRealMyelinated(ctx, w, h, t) {
+      ctx.clearRect(0, 0, w, h);
+      const base = drawNeuronBase(ctx, w, h, true);
+      const nodeCount = 6;
+      const nodes = [];
+      for (let i = 0; i < nodeCount; i++) {
+        nodes.push(base.axonStart + (base.axonEnd - base.axonStart) * (i / (nodeCount - 1)));
+      }
+
+      const cycle = 4.0;
+      const total = ((t % cycle) / cycle) * (nodeCount - 1);
+      const idx = Math.floor(total);
+      const frac = total - idx;
+      const xA = nodes[idx];
+      const xB = nodes[Math.min(idx + 1, nodeCount - 1)];
+      const x = xA + (xB - xA) * frac;
+
+      ctx.fillStyle = 'rgba(45,59,68,0.82)';
+      ctx.font = 'bold 14px Pretendard, sans-serif';
+      ctx.fillText('도약전도: 결절에서 재생, 말이집 구간에서는 빠른 수동 퍼짐', w * 0.11, h * 0.19);
+
+      // exposed nodes
+      nodes.forEach((nx, i) => {
+        const isCurrent = i === idx;
+        const isNext = i === Math.min(idx + 1, nodeCount - 1);
+        const nodeAlpha = isCurrent ? 0.78 - frac * 0.25 : isNext ? 0.32 + frac * 0.88 : 0.14;
+        roundedRect(ctx, nx - 6, base.axonY - 16, 12, 32, 6, 'rgba(255,255,255,0.9)', 'rgba(193,151,66,0.28)', 1);
+        glowDot(ctx, nx, base.axonY, 16 + nodeAlpha * 15, 'rgba(255,158,122,ALPHA)', nodeAlpha);
+        if (isNext) glowDot(ctx, nx, base.axonY, 28, 'rgba(255,217,92,ALPHA)', Math.pow(frac, 2.1) * 0.95);
+      });
+
+      // passive spread along internode
+      ctx.strokeStyle = 'rgba(255,217,92,0.98)';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(xA, base.axonY);
+      ctx.lineTo(x, base.axonY);
+      ctx.stroke();
+
+      for (let i = 0; i < 6; i++) {
+        const trailX = x - i * 18;
+        if (trailX < xA) continue;
+        ctx.strokeStyle = `rgba(255,230,120,${0.72 - i * 0.1})`;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(trailX - 10, base.axonY - 17);
+        ctx.lineTo(trailX + 10, base.axonY - 17);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = 'rgba(255,179,107,0.72)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(xA, base.axonY - 30);
+      ctx.quadraticCurveTo((xA + xB) / 2, base.axonY - 53, xB, base.axonY - 30);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(45,59,68,0.76)';
+      ctx.font = '12px Pretendard, sans-serif';
+      ctx.fillText('수동 퍼짐', (xA + xB) / 2 - 22, base.axonY - 38);
+      ctx.fillText('재생', xB - 10, base.axonY - 44);
+    }
+
+    function drawAnalogyUnmyelinated(ctx, w, h, t) {
+      ctx.clearRect(0, 0, w, h);
+      drawPanelBackground(ctx, w, h);
+      const y = h * 0.63;
+      const start = w * 0.12;
+      const end = w * 0.88;
+      const length = end - start;
+      const padCount = 18;
+      const spacing = length / (padCount - 1);
+      const cycle = 8.4;
+      const front = ((t % cycle) / cycle) * (padCount - 1);
+
+      ctx.fillStyle = 'rgba(45,59,68,0.82)';
+      ctx.font = 'bold 14px Pretendard, sans-serif';
+      ctx.fillText('비유: 많은 충전 패드가 차례로 임계치에 도달해야 전달', w * 0.13, h * 0.19);
+
+      roundedRect(ctx, start - 16, y - 10, length + 32, 20, 10, '#b8a295');
+      roundedRect(ctx, start - 16, y - 4, length + 32, 8, 4, '#d2c0b6');
+
+      for (let i = 0; i < padCount; i++) {
+        const x = start + spacing * i;
+        const st = segmentState(front, i);
+        const charge = clamp(st.precharge * 0.75 + st.firing + st.recovery * 0.35, 0, 1);
+        roundedRect(ctx, x - 12, y - 42, 24, 28, 8, '#f7fafc', 'rgba(145,114,95,0.24)', 1);
+        if (charge > 0.02) {
+          roundedRect(ctx, x - 10, y - 16 - 24 * charge, 20, 24 * charge, 6, `rgba(255,217,92,${0.28 + charge * 0.55})`);
+        }
+        if (st.firing > 0.05) {
+          glowDot(ctx, x, y - 28, 18 + st.firing * 18, 'rgba(255,179,71,ALPHA)', st.firing * 0.95);
+          drawLeakBurst(ctx, x, y - 28, 0.48 + st.firing * 0.52, 20);
+        }
+        if (i < padCount - 1 && charge > 0.2) {
+          const nextAlpha = clamp(charge * 0.65, 0, 0.9);
+          drawArrow(ctx, x + 10, y - 28, x + spacing - 10, y - 28, 'rgba(255,179,107,0.95)', 2.1, 6, nextAlpha);
+        }
+      }
+
+      ctx.fillStyle = 'rgba(45,59,68,0.74)';
+      ctx.font = '12px Pretendard, sans-serif';
+      ctx.fillText('촘촘한 패드 수만큼 충전 단계가 많아짐', w * 0.18, h * 0.84);
+    }
+
+    function drawAnalogyMyelinated(ctx, w, h, t) {
+      ctx.clearRect(0, 0, w, h);
+      drawPanelBackground(ctx, w, h);
+      const y = h * 0.63;
+      const start = w * 0.12;
+      const end = w * 0.88;
+      const length = end - start;
+      const nodeCount = 6;
+      const nodes = [];
+      for (let i = 0; i < nodeCount; i++) nodes.push(start + length * (i / (nodeCount - 1)));
+      const cycle = 4.0;
+      const total = ((t % cycle) / cycle) * (nodeCount - 1);
+      const idx = Math.floor(total);
+      const frac = total - idx;
+      const xA = nodes[idx];
+      const xB = nodes[Math.min(idx + 1, nodeCount - 1)];
+      const x = xA + (xB - xA) * frac;
+
+      ctx.fillStyle = 'rgba(45,59,68,0.82)';
+      ctx.font = 'bold 14px Pretendard, sans-serif';
+      ctx.fillText('비유: 절연 구간을 빠르게 지나고 체크포인트에서만 재점화', w * 0.1, h * 0.19);
+
+      // wire base
+      roundedRect(ctx, start - 14, y - 8, length + 28, 16, 8, '#b8a295');
+      roundedRect(ctx, start - 14, y - 3, length + 28, 6, 3, '#d7c4bb');
+
+      // insulated segments
+      for (let i = 0; i < nodeCount - 1; i++) {
+        const segStart = nodes[i] + 12;
+        const segEnd = nodes[i + 1] - 12;
+        roundedRect(ctx, segStart, y - 24, segEnd - segStart, 48, 18, '#b9e87d', 'rgba(111,156,59,0.3)', 1);
+        roundedRect(ctx, segStart + 8, y - 8, segEnd - segStart - 16, 16, 8, '#ddf6b7');
+      }
+
+      // checkpoint pads + marker bulbs
+      nodes.forEach((nx, i) => {
+        const isCurrent = i === idx;
+        const isNext = i === Math.min(idx + 1, nodeCount - 1);
+        const intensity = isCurrent ? 0.78 - frac * 0.26 : isNext ? 0.3 + frac * 0.92 : 0.14;
+
+        roundedRect(ctx, nx - 12, y - 42, 24, 28, 8, '#f7fafc', 'rgba(145,114,95,0.26)', 1);
+        roundedRect(ctx, nx - 10, y - 16 - 24 * clamp(intensity, 0, 1), 20, 24 * clamp(intensity, 0, 1), 6, `rgba(255,217,92,${0.28 + intensity * 0.58})`);
+        glowDot(ctx, nx, y - 28, 16 + intensity * 18, 'rgba(255,217,92,ALPHA)', intensity * 0.9);
+
+        ctx.strokeStyle = 'rgba(144,114,95,0.72)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(nx, y - 42);
+        ctx.lineTo(nx, y - 58);
+        ctx.stroke();
+        ctx.fillStyle = intensity > 0.2 ? `rgba(255,217,92,${0.25 + intensity * 0.7})` : 'rgba(255,255,255,0.9)';
+        ctx.beginPath();
+        ctx.arc(nx, y - 67, 9, 0, Math.PI * 2);
+        ctx.fill();
+        if (intensity > 0.2) glowDot(ctx, nx, y - 67, 20, 'rgba(255,217,92,ALPHA)', intensity);
+      });
+
+      // fast energy band through insulated region
+      ctx.strokeStyle = 'rgba(255,217,92,0.98)';
+      ctx.lineWidth = 5.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(xA, y);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      for (let i = 0; i < 6; i++) {
+        const trailX = x - i * 18;
+        if (trailX < xA) continue;
+        ctx.strokeStyle = `rgba(255,230,120,${0.72 - i * 0.1})`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(trailX - 8, y - 14);
+        ctx.lineTo(trailX + 8, y - 14);
+        ctx.stroke();
+      }
+      glowDot(ctx, x, y, 22, 'rgba(255,217,92,ALPHA)', 0.95);
+
+      ctx.strokeStyle = 'rgba(255,179,107,0.72)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(xA, y - 30);
+      ctx.quadraticCurveTo((xA + xB) / 2, y - 52, xB, y - 30);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(45,59,68,0.74)';
+      ctx.font = '12px Pretendard, sans-serif';
+      ctx.fillText('전구는 결절 재생 마커', w * 0.18, h * 0.84);
+      ctx.fillText('절연 구간에서는 새 점화 없이 빠르게 통과', w * 0.48, h * 0.84);
+    }
+
+    // ---------- canvas instances ----------
+    const canvasMap = {
+      'canvas-unmy-real': { mode: 'real-unmy' },
+      'canvas-unmy-analogy': { mode: 'analogy-unmy' },
+      'canvas-my-real': { mode: 'real-my' },
+      'canvas-my-analogy': { mode: 'analogy-my' },
+      'canvas-compare-top': { mode: 'analogy-unmy' },
+      'canvas-compare-bottom': { mode: 'analogy-my' },
+    };
+
+    const instances = {};
+    Object.keys(canvasMap).forEach(id => {
+      const canvas = document.getElementById(id);
+      instances[id] = { canvas, mode: canvasMap[id].mode, ctx: null, w: 0, h: 0 };
+    });
+
+    function resizeInstance(inst) {
+      const out = fitCanvas(inst.canvas);
+      inst.ctx = out.ctx;
+      inst.w = out.w;
+      inst.h = out.h;
+    }
+
+    function handleResizeAll() {
+      Object.values(instances).forEach(resizeInstance);
+    }
+    window.addEventListener('resize', handleResizeAll);
+    handleResizeAll();
+
+    function renderInstance(inst, t) {
+      if (!inst.ctx) resizeInstance(inst);
+      const { ctx, w, h, mode } = inst;
+      if (mode === 'real-unmy') drawRealUnmyelinated(ctx, w, h, t);
+      if (mode === 'real-my') drawRealMyelinated(ctx, w, h, t);
+      if (mode === 'analogy-unmy') drawAnalogyUnmyelinated(ctx, w, h, t);
+      if (mode === 'analogy-my') drawAnalogyMyelinated(ctx, w, h, t);
+    }
+
+    // ---------- comparison toggle ----------
+    const compareToggle = document.getElementById('compareToggle');
+    const compareTopLabel = document.getElementById('compareTopLabel');
+    const compareBottomLabel = document.getElementById('compareBottomLabel');
+    const compareTopNote = document.getElementById('compareTopNote');
+    const compareBottomNote = document.getElementById('compareBottomNote');
+    const compareDesc = document.getElementById('compareDesc');
+
+    compareToggle.addEventListener('click', () => {
+      compareMode = compareMode === 'analogy' ? 'real' : 'analogy';
+      if (compareMode === 'real') {
+        instances['canvas-compare-top'].mode = 'real-unmy';
+        instances['canvas-compare-bottom'].mode = 'real-my';
+        compareTopLabel.textContent = '윗부분: 민말이집 실제 신경의 전도';
+        compareBottomLabel.textContent = '아랫부분: 말이집 실제 신경의 전도';
+        compareTopNote.textContent = '민말이집 실제 화면입니다. 많은 인접 막 구간이 차례로 탈분극하여 연속전도가 일어납니다.';
+        compareBottomNote.textContent = '말이집 실제 화면입니다. 결절에서만 재생되고, 말이집 구간은 빠르게 수동 퍼짐이 일어납니다.';
+        compareDesc.textContent = '현재 실제 신경 화면입니다. 우측 하단 버튼을 누르면 비유 시뮬레이션으로 다시 돌아갑니다.';
+        compareToggle.textContent = '시뮬레이션 다시보기';
+      } else {
+        instances['canvas-compare-top'].mode = 'analogy-unmy';
+        instances['canvas-compare-bottom'].mode = 'analogy-my';
+        compareTopLabel.textContent = '윗부분: 민말이집 비유 시뮬레이션';
+        compareBottomLabel.textContent = '아랫부분: 말이집 비유 시뮬레이션';
+        compareTopNote.textContent = '민말이집 비유: 촘촘한 패드가 순서대로 충전·점화되어야 하므로 더 많은 단계가 필요합니다.';
+        compareBottomNote.textContent = '말이집 비유: 적은 수의 체크포인트에서만 재점화되므로 전체 전달 단계가 적습니다.';
+        compareDesc.textContent = '윗부분은 민말이집 비유, 아랫부분은 말이집 비유입니다. 우측 하단 버튼으로 실제 신경 모습과 즉시 비교할 수 있습니다.';
+        compareToggle.textContent = '실제 신경 보기';
+      }
+    });
+
+    // ---------- animation loop ----------
+    function animate(ms) {
+      if (lastFrame === null) lastFrame = ms;
+      const delta = (ms - lastFrame) / 1000;
+      lastFrame = ms;
+      if (isPlaying) simTime += delta * speedMultiplier;
+      Object.values(instances).forEach(inst => renderInstance(inst, simTime));
+      requestAnimationFrame(animate);
+    }
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
